@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head><meta charset="UTF-8"><title>{% block title %}Login app{% endblock %}</title></head>
+<body>
+    {% with berichten = get_flashed_messages() %}
+        {% for bericht in berichten %}
+            <p style="color: darkred;"><strong>{{ bericht }}</strong></p>
+        {% endfor %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+</body>
+</html>
