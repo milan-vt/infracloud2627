@@ -1,3 +1,5 @@
+import os
+
 from flask import Flask, render_template, request
 from datetime import datetime
 from zoneinfo import ZoneInfo
@@ -54,4 +56,9 @@ def weer():
 
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=5000, debug=True)
+    # Debugmodus staat standaard UIT. De Werkzeug-debugger toont bij een
+    # fout een console waarin willekeurige Python-code uitgevoerd kan
+    # worden - levensgevaarlijk op een server die via Static PAT van
+    # buiten het netwerk bereikbaar is. Lokaal aanzetten met FLASK_DEBUG=1.
+    debug = os.environ.get("FLASK_DEBUG", "0") == "1"
+    app.run(host="0.0.0.0", port=5000, debug=debug)

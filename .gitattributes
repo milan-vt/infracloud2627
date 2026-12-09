@@ -1,0 +1,5 @@
+# Shell-scripts moeten altijd Unix-regeleindes (LF) hebben.
+# Met Windows-regeleindes weigert bash ze op Linux uit te voeren:
+#   $'': command not found
+# Deze regel zorgt dat git ze op elke machine met LF uitcheckt.
+*.sh text eol=lf

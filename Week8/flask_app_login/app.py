@@ -1,12 +1,21 @@
+import os
 import sqlite3
 
 from flask import Flask, render_template, request, redirect, url_for, session, flash
 from werkzeug.security import generate_password_hash, check_password_hash
 
 app = Flask(__name__)
-app.secret_key = "verander-dit-naar-iets-geheims"
+# De sleutel waarmee Flask de session-cookie ondertekent.
+# Nooit hardgecodeerd in de repository: wie hem kent, kan een cookie
+# vervalsen en als eender welke gebruiker inloggen.
+# Zet FLASK_SECRET_KEY in de omgeving; zonder die variabele wordt een
+# willekeurige sleutel gebruikt (sessies gaan dan verloren bij herstart).
+app.secret_key = os.environ.get("FLASK_SECRET_KEY") or os.urandom(32)
 
-DATABASE = "users.db"
+# Pad naar de SQLite-databank. Bij de deployment op de server wijst
+# FLASK_DB naar een map BUITEN de gekloonde repository: die map wordt
+# bij elke deployment weggegooid, en dan zouden alle accounts verdwijnen.
+DATABASE = os.environ.get("FLASK_DB", "users.db")
 
 
 def get_db():
@@ -26,6 +35,11 @@ def init_db():
     """)
     conn.commit()
     conn.close()
+
+
+# Database klaarzetten bij het starten van de applicatie,
+# ook wanneer die via een WSGI-server (gunicorn) wordt geladen.
+init_db()
 
 
 @app.route("/")
@@ -98,5 +112,9 @@ def logout():
 
 
 if __name__ == "__main__":
-    init_db()
-    app.run(host="0.0.0.0", port=5000, debug=True)
+    # Debugmodus staat standaard UIT. De Werkzeug-debugger toont bij een
+    # fout een console waarin willekeurige Python-code uitgevoerd kan
+    # worden - levensgevaarlijk op een server die via Static PAT van
+    # buiten het netwerk bereikbaar is. Lokaal aanzetten met FLASK_DEBUG=1.
+    debug = os.environ.get("FLASK_DEBUG", "0") == "1"
+    app.run(host="0.0.0.0", port=5001, debug=debug)
