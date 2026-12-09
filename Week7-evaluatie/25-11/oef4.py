@@ -1,3 +1,5 @@
+# hostname, router model, serienummer
+
 from netmiko import ConnectHandler
 
 device = {

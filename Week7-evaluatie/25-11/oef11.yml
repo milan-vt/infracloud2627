@@ -3,29 +3,29 @@
 # Uitvoeren:
 #     ansible-playbook -i hosts oef11.yml
 
-- name: Cisco IOS compliance verification
+- name: Cisco IOS router config verificatie
   hosts: routers
   gather_facts: no
   connection: network_cli
 
   tasks:
 
-    - name: Check for Telnet enabled on vty lines
+    - name: kijken of telnet aan staat op de vty lijnen
       ios_command:
         commands: show running-config | section line vty
       register: vty_config
 
-    - name: Report if Telnet is found
+    - name: raporteer als telnet gevonden is
       debug:
-        msg: "NON-COMPLIANT: Telnet is enabled on device"
+        msg: "telnet staat aan"
       when: "'telnet' in vty_config.stdout[0]"
 
-    - name: Check SSH version
+    - name: Check SSH versie
       ios_command:
         commands: show ip ssh
       register: ssh_status
 
-    - name: Report non-compliant SSH version
+    - name: ssh versie is niet compatiebel
       debug:
-        msg: "NON-COMPLIANT: SSH v2 is not compliant on device"
+        msg: "ssh v2 is niet compatiebel op deze router"
       when: "'version 2' not in ssh_status.stdout[0]"

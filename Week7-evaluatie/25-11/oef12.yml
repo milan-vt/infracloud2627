@@ -4,21 +4,21 @@
 # Uitvoeren:
 #     ansible-playbook -i hosts oef12.yml
 
-- name: Configure and remove loopback interface
+- name: configuratie van loopback interface en erna verwijderen
   hosts: routers
   gather_facts: no
   connection: network_cli
 
   tasks:
 
-    # --- aanmaken ----------------------------------------------------
-    - name: Add loopback interface
+    # aanmaken 
+    - name: loopback interface toevoegen
       ios_config:
         lines:
           - interface Loopback110
           - ip address 10.110.0.2 255.255.255.0
 
-    - name: Verify loopback interface
+    - name: loopback interface verifieren
       ios_command:
         commands:
           - show ip interface brief | include Loopback
@@ -29,13 +29,13 @@
         var: result.stdout_lines
 
     # verwijderen 
-    - name: Remove loopback interface
+    - name: loopback interface verwijderen
       ios_config:
         lines:
           - no interface Loopback110
       ignore_errors: yes
 
-    - name: Verify loopback interfaces
+    - name: loopback interfaces verifieren
       ios_command:
         commands:
           - show ip interface brief | include Loopback
