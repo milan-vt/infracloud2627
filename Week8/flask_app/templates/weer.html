@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head><meta charset="UTF-8"><title>Weer</title></head>
+<body>
+    <a href="/">← Home</a>
+    <h1>Weerbericht</h1>
+
+    <form method="get">
+        <input type="text" name="stad" value="{{ stad }}">
+        <button type="submit">Zoek</button>
+    </form>
+
+    {% if fout %}
+        <p style="color: red;">{{ fout }}</p>
+    {% else %}
+        <h2>{{ stad }}</h2>
+        <p>Temperatuur: {{ temp }} °C</p>
+        <p>Luchtvochtigheid: {{ vocht }} %</p>
+        <p>Wind: {{ wind }} km/u</p>
+        <p><small>Gemeten om {{ tijd }} · bron: Open-Meteo</small></p>
+    {% endif %}
+</body>
+</html>
