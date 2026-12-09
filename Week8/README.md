@@ -184,6 +184,14 @@ Zonder argument gebruikt het script `cisco@10.123.0.254`. Het logt via SSH in,
 haalt de laatste versie uit GitHub, voert de deployment uit en test daarna de
 bereikbaarheid vanuit de LABVM.
 
+Zit de LABVM buiten het CML-netwerk, dan geraak je bij de server via de Static
+PAT-regel voor SSH (intern 22, extern 2222). Geef dan het externe IP van de
+router mee plus de poort:
+
+```bash
+./remote_deploy.sh cisco@<extern-IP-router> 2222
+```
+
 Rechtstreeks op de server kan ook:
 
 ```bash
@@ -201,39 +209,79 @@ kill $(cat ~/flaskdeploy/run/flask_app.pid)
 kill $(cat ~/flaskdeploy/run/flask_app_login.pid)
 ```
 
-#### Netwerkconfiguratie op de CML-router
+#### De CML-topologie
 
-**Dynamic NAT (PAT)** zodat de server zelf op het internet kan — nodig voor
-`apt`, `pip` en de Open-Meteo API van de weerpagina:
+De lab uit de opdracht (`ThousandEyes-Splunk | Flask App 001`) bevat zes nodes:
+
+| Node | Type | Adres |
+|------|------|-------|
+| `ext-conn-1` | external connector | system bridge |
+| `router-1` | IOL-XE | `Et0/0` extern via DHCP, `Et0/1` intern 10.123.0.1/24 |
+| `SW2` | IOL-L2-XE | VLAN1 10.123.0.251/24 |
+| `ubuntu-te` | Ubuntu | `ens2` 10.123.0.254/24 — **hier draaien de apps** |
+| `client-1` | Alpine | `eth0` 10.123.0.253/24 — om vanbinnen te testen |
+| `server-1` | Tiny Core | 10.123.0.252/24 |
+
+Inloggen op `router-1` en `ubuntu-te`: gebruiker `cisco`, wachtwoord `cisco`.
+De Ubuntu-node krijgt zijn adres via cloud-init (`network-config`), niet via DHCP.
+
+#### Wat de router al doet
+
+De lab komt met een werkende NAT-configuratie. Dit staat er al in:
 
 ```
-interface Ethernet0/1
- ip nat inside
-interface Ethernet0/0
+interface Ethernet0/0           ! extern
+ ip address dhcp
  ip nat outside
 !
-access-list 1 permit 10.123.0.0 0.0.0.255
-ip nat inside source list 1 interface Ethernet0/0 overload
+interface Ethernet0/1           ! intern
+ ip address 10.123.0.1 255.255.255.0
+ ip nat inside
+!
+ip access-list standard NAT_INSIDE
+ 10 permit 10.123.0.0 0.0.0.255
+!
+ip nat inside source list NAT_INSIDE interface Ethernet0/0 overload
+ip route 0.0.0.0 0.0.0.0 dhcp
 ```
 
-**Static PAT (port forwarding)** zodat beide applicaties van buiten het
-CML-netwerk bereikbaar zijn:
+Dat is de **Dynamic NAT (PAT)** waarmee de interne hosts op het internet geraken —
+nodig voor `apt`, `pip` en de Open-Meteo API. De default route komt via DHCP van
+de external connector.
+
+Daarnaast staan er al vier **Static PAT**-regels:
+
+| Intern (10.123.0.254) | Extern | Waarvoor |
+|---|---|---|
+| 22 | 2222 | SSH |
+| 80 | 8080 | HTTP |
+| 443 | 8443 | HTTPS |
+| 5050 | 50505 | het voorbeeld uit de les |
+
+#### Wat je zelf toevoegt
+
+Onze twee apps draaien op 5000 en 5001, en daarvoor is nog geen doorverwijzing.
+Op de console van `router-1`:
 
 ```
+enable
+configure terminal
 ip nat inside source static tcp 10.123.0.254 5000 interface Ethernet0/0 50000
 ip nat inside source static tcp 10.123.0.254 5001 interface Ethernet0/0 50001
+end
+write memory
 ```
 
-Pas interfacenamen, subnet en server-IP aan je eigen topologie aan. De externe
-poorten zijn bewust 50000 en 50001: in de CML-omgeving is poort 5050
-gereserveerd, dus lage poortnummers zijn niet betrouwbaar voor externe toegang.
-
-Controleren op de router:
+Controleren:
 
 ```
 show ip nat translations
 show ip nat statistics
+show ip interface brief
 ```
+
+Dat laatste commando geeft je het externe IP-adres van `Ethernet0/0`. Dat adres
+komt van DHCP en kan dus veranderen — je hebt het nodig om van buiten te testen.
 
 #### Testen
 
@@ -245,18 +293,29 @@ curl -s -o /dev/null -w "%{http_code}\n" http://localhost:5001/login
 ss -tlnp | grep -E "5000|5001"
 ```
 
-Binnen het CML-netwerk, vanaf de Alpine-client:
+Binnen het CML-netwerk, vanaf de Alpine-client `client-1` (10.123.0.253):
 
 ```bash
 lynx http://10.123.0.254:5000/
+lynx http://10.123.0.254:5001/login
 ```
 
-Van buiten het CML-netwerk, via Static PAT:
+Staat `lynx` er nog niet op (Alpine):
+
+```bash
+sudo apk update && sudo apk add lynx curl
+```
+
+Van buiten het CML-netwerk, via Static PAT. Het externe IP haal je op de router
+met `show ip interface brief` (interface `Ethernet0/0`):
 
 ```bash
 curl http://<extern-IP-router>:50000/
 curl http://<extern-IP-router>:50001/login
 ```
+
+Werkt dit niet terwijl het binnen het CML-netwerk wel lukt, dan ligt het aan de
+Static PAT-regels en niet aan de applicatie.
 
 Gaat er iets mis, dan staat de reden in het logbestand:
 
