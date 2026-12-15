@@ -3,3 +3,10 @@
 #   $'': command not found
 # Deze regel zorgt dat git ze op elke machine met LF uitcheckt.
 *.sh text eol=lf
+
+# Dockerfiles en .dockerignore moeten ook Unix-regeleindes houden.
+# Met CRLF krijgt elk patroon in .dockerignore een \r aan het eind en
+# matcht het niets meer, en struikelt de Dockerfile-parser over de
+# regelvoortzettingen (de backslash aan het einde van een regel).
+Dockerfile      text eol=lf
+.dockerignore   text eol=lf

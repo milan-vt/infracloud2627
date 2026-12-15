@@ -1,0 +1,18 @@
+# Alles wat hier staat gaat niet mee in de build context en komt dus ook
+# niet in de image terecht. Dat maakt de build sneller en houdt bestanden
+# uit de image die er niet in horen.
+__pycache__/
+*.py[cod]
+
+# De databank hoort nooit in een image. Die leeft in een volume op de
+# host, zodat accounts het herbouwen of herstarten van een container
+# overleven.
+*.db
+
+venv/
+.venv/
+.git/
+
+# De Dockerfile zelf hoeft niet in de image die hij bouwt.
+Dockerfile
+.dockerignore

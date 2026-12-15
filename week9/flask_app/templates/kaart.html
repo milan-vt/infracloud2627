@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <title>Kaart</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+</head>
+<body>
+    <a href="/">← Home</a>
+    <h1>Landkaart: {{ naam }}</h1>
+    <div id="map" style="height: 500px;"></div>
+
+    <script>
+        const map = L.map("map").setView([{{ lat }}, {{ lon }}], 13);
+        L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+            attribution: "&copy; OpenStreetMap"
+        }).addTo(map);
+        L.marker([{{ lat }}, {{ lon }}]).addTo(map).bindPopup("{{ naam }}").openPopup();
+    </script>
+</body>
+</html>
