@@ -93,14 +93,20 @@ sudo systemctl restart docker
 bash ~/flaskdeploy/infracloud2627/week9/deploy/deploy_docker.sh
 ```
 
-Het script doet vijf dingen:
+Het script doet zes dingen:
 
-1. Stopt de venv-versie uit week 8 als die nog draait, en verwijdert bestaande
-   containers. Dat moet: twee processen kunnen niet dezelfde poort gebruiken.
+1. Controleert of Docker er staat en of de daemon antwoordt. Zo niet, dan stopt
+   het meteen, nog voor er iets afgebroken is.
 2. Maakt de datamap en eenmalig een geheime sleutel aan.
 3. Bouwt beide images.
-4. Start beide containers met port mapping, volume en omgevingsvariabelen.
-5. Controleert met `curl` of beide antwoorden.
+4. Stopt pas daarna de venv-versie uit week 8 en verwijdert bestaande
+   containers. Twee processen kunnen niet dezelfde poort gebruiken.
+5. Start beide containers met port mapping, volume en omgevingsvariabelen.
+6. Controleert met `curl` of beide antwoorden.
+
+Die volgorde is bewust gekozen: er wordt pas afgebroken wat werkt als vaststaat
+dat er een werkende image klaarstaat. Mislukt de build, dan blijft de vorige
+versie gewoon draaien.
 
 ## 6. Netwerk
 
@@ -192,10 +198,25 @@ docker system prune -a         # oude images opruimen
 
 ## 12. Getest
 
+**Nog niet getest.** Op 15/12/2026 leek de deployment te werken, maar bij
+controle op 16/12 bleek dat de venv-versie van week 8 poort 5000 en 5001
+vasthield, niet de containers: `docker ps -a` was leeg en `docker images`
+bevatte alleen `hello-world`. De HTTP-tests van 15/12 golden dus week 8.
+
+Controle waarmee je dit zelf vaststelt:
+
+```bash
+sudo ss -lntp | grep -E '5000|5001'
+```
+
+Staat daar `python`, dan draait de venv-versie. Staat er `docker-proxy`, dan
+draait de container.
+
 | Test | Status |
 |---|---|
+| Docker geïnstalleerd en werkend op de server | ok, `hello-world` draait |
 | Images bouwen op de server | nog te doen |
-| Beide containers draaien | nog te doen |
-| Bereikbaar via 50000 en 50001 | nog te doen |
+| Beide containers draaien en serveren | nog te doen |
+| Bereikbaar via 50000 en 50001 vanuit de containers | nog te doen |
 | Account overleeft een herdeployment | nog te doen |
 | Containers komen terug na herstart van de node | nog te doen |
